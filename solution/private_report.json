@@ -1,0 +1,10 @@
+{
+  "result": {
+    "phase": "private",
+    "score": 37.04,
+    "tpr": 0.7778,
+    "fpr": 0.0616,
+    "cost_overage": 0.0
+  },
+  "signature": "41162f868853b71e37f37417fa79e6e216753fcaa8efc0d7fa515d8704ad141a"
+}
