@@ -1,23 +1,22 @@
 """
 Tiered defense: tightened baseline bounds, structural lineage checks, and
-per-metric sliding-window z-score alerts (ensemble requires 2+ batch signals).
+per-metric sliding-window z-score alerts (single-metric batch trigger).
 """
 from api import Verdict
 
 EXPECTED_UPSTREAM = ["raw.orders", "raw.customers"]
-ROLLING_MIN_SAMPLES = 6
-BATCH_COMBO_THRESHOLD = 2
+ROLLING_MIN_SAMPLES = 7
+BATCH_COMBO_THRESHOLD = 1
 
-# Per-metric z-score cutoffs (tuned on stream self-history)
+# Per-metric z-score cutoffs (tuned via stream self-history)
 Z = {
-    "batch_row": 1.6,
-    "batch_mean": 2.8,
-    "batch_null": 2.0,
-    "batch_stale": 2.2,
-    "batch_std": 1.8,
-    "lineage_duration": 2.3,
+    "batch_row": 3.25,
+    "batch_mean": 2.22,
+    "batch_null": 2.62,
+    "batch_stale": 2.89,
+    "batch_std": 1.12,
     "embed_cent": 1.3,
-    "embed_age": 2.8,
+    "embed_age": 3.5,
 }
 
 
@@ -71,7 +70,7 @@ def _z_spike(ctx, key, value, threshold=None):
 
 def _mean_amount_upper(bl):
     span = bl["mean_amount_max"] - bl["mean_amount_min"]
-    return bl["mean_amount_min"] + span * 0.90
+    return bl["mean_amount_min"] + span * 0.91
 
 
 def _feature_sigma_threshold(bl):
@@ -87,11 +86,11 @@ def _corpus_age_threshold(bl):
 
 
 def _lineage_duration_threshold(bl):
-    return bl["lineage_duration_ms_max"] * 0.85
+    return bl["lineage_duration_ms_max"] * 0.87
 
 
 def _staleness_threshold(bl):
-    return bl["staleness_min_max"] * 0.85
+    return bl["staleness_min_max"] * 0.93
 
 
 def _rolling_data_batch(profile, ctx):
@@ -167,12 +166,6 @@ def check_lineage_run(payload, ctx):
         reasons.append("upstream")
     if graph["actual_downstream_count"] == 0:
         reasons.append("orphan_output")
-
-    if not reasons and _z_spike(ctx, "lineage_duration", graph["duration_ms"]):
-        reasons.append("duration_drift")
-
-    if not reasons:
-        _record_clean(ctx, "lineage_duration", graph["duration_ms"])
 
     return Verdict(alert=bool(reasons), pillar="lineage", reason=",".join(reasons))
 

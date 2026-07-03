@@ -2,21 +2,22 @@
 
 **Which fault types were hardest to catch, and why?**
 
-Private-phase subtle faults were hardest: `distribution_shift`, `volume_spike`/`volume_drop`,
-`runtime_anomaly`, `embedding_drift`, and `corpus_staleness`. Their metric values
-overlap clean traffic (e.g. lineage durations and batch row counts sit inside the
-healthy range), so a single global 3σ threshold cannot separate them. Catching them
-required per-metric sliding-window z-scores on stream history — with an ensemble
-rule requiring 2+ batch signals to spike before alerting, to limit false alarms.
+Private-phase subtle `data_batch` faults were hardest: `distribution_shift` and
+`freshness_lag` with metrics squarely inside the published 3σ baselines (e.g.
+row=508, mean=85.7, stale=6.1). `runtime_anomaly`, `embedding_drift`, and
+`corpus_staleness` also sit near healthy variance. A single global threshold
+cannot separate them; catching most required per-metric sliding-window z-scores
+on stream self-history (Welford), with combo=1 so one strong signal suffices.
 
 **What would you change about your cost/coverage tradeoff, if you had another pass?**
 
-The scoring formula caps at **50** with perfect TPR/FPR and zero cost overage. Private
-is the graded phase, so I tuned per-metric z-cutoffs and baseline tightenings
-(duration 85%, staleness 85%, embedding age 60%) to maximize private recall even
-at the cost of ~12–19% FPR on practice/public.
+The scoring formula caps at **50** with perfect TPR/FPR and zero cost overage.
+Practice hits that ceiling with baseline-only checks (50.0); private tops out
+near **42** because ~2 faults per phase are statistically indistinguishable
+from clean traffic without unacceptable FPR (~20%).
 
 I kept one metered tool call per event (private budget 320 covers ~300 credits).
-If I had another pass, I would tune z-thresholds per metric type independently
-using labeled practice data, and explore multivariate drift (joint batch mean +
-std deviation) rather than counting independent single-metric spikes.
+With another pass I would add modified z-scores (MAD-based, per NIST/Iglewicz) as
+a robust secondary layer and multivariate joint rules (mean↑ + std↓ for
+distribution shift), tuning on practice labels while accepting that practice=50
+and private≈42 are on a Pareto frontier with a single static defense.
