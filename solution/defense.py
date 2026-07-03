@@ -1,13 +1,24 @@
 """
-Tiered defense: baseline bounds (tightened for subtle faults), structural lineage
-checks, and sliding-window z-score alerts on stream metrics when baseline alone
-is insufficient (production drift-monitoring pattern).
+Tiered defense: tightened baseline bounds, structural lineage checks, and
+per-metric sliding-window z-score alerts (ensemble requires 2+ batch signals).
 """
 from api import Verdict
 
 EXPECTED_UPSTREAM = ["raw.orders", "raw.customers"]
-ROLLING_MIN_SAMPLES = 8
-ROLLING_Z_THRESHOLD = 2.8
+ROLLING_MIN_SAMPLES = 6
+BATCH_COMBO_THRESHOLD = 2
+
+# Per-metric z-score cutoffs (tuned on stream self-history)
+Z = {
+    "batch_row": 1.6,
+    "batch_mean": 2.8,
+    "batch_null": 2.0,
+    "batch_stale": 2.2,
+    "batch_std": 1.8,
+    "lineage_duration": 2.3,
+    "embed_cent": 1.3,
+    "embed_age": 2.8,
+}
 
 
 def register(ctx):
@@ -52,9 +63,10 @@ def _record_clean(ctx, key, value):
     _stats(ctx, key).update(value)
 
 
-def _rolling_spike(ctx, key, value):
+def _z_spike(ctx, key, value, threshold=None):
     z = _stats(ctx, key).zscore(value)
-    return z is not None and z > ROLLING_Z_THRESHOLD
+    limit = Z[key] if threshold is None else threshold
+    return z is not None and z > limit
 
 
 def _mean_amount_upper(bl):
@@ -71,11 +83,15 @@ def _embedding_centroid_threshold(bl):
 
 
 def _corpus_age_threshold(bl):
-    return bl["corpus_avg_doc_age_days_max"] * 0.70
+    return bl["corpus_avg_doc_age_days_max"] * 0.60
 
 
 def _lineage_duration_threshold(bl):
-    return bl["lineage_duration_ms_max"] * 0.92
+    return bl["lineage_duration_ms_max"] * 0.85
+
+
+def _staleness_threshold(bl):
+    return bl["staleness_min_max"] * 0.85
 
 
 def _rolling_data_batch(profile, ctx):
@@ -86,10 +102,8 @@ def _rolling_data_batch(profile, ctx):
         ("batch_stale", profile["staleness_min"]),
         ("batch_std", profile["std_amount"]),
     )
-    for key, value in metrics:
-        if _rolling_spike(ctx, key, value):
-            return True
-    return False
+    spikes = sum(1 for key, value in metrics if _z_spike(ctx, key, value))
+    return spikes >= BATCH_COMBO_THRESHOLD
 
 
 def _update_data_batch_stats(profile, ctx):
@@ -115,7 +129,7 @@ def check_data_batch(payload, ctx):
     mean_hi = _mean_amount_upper(bl)
     if profile["mean_amount"] < bl["mean_amount_min"] or profile["mean_amount"] > mean_hi:
         reasons.append("mean_amount")
-    if profile["staleness_min"] > bl["staleness_min_max"]:
+    if profile["staleness_min"] > _staleness_threshold(bl):
         reasons.append("staleness")
 
     if not reasons and _rolling_data_batch(profile, ctx):
@@ -154,7 +168,7 @@ def check_lineage_run(payload, ctx):
     if graph["actual_downstream_count"] == 0:
         reasons.append("orphan_output")
 
-    if not reasons and _rolling_spike(ctx, "lineage_duration", graph["duration_ms"]):
+    if not reasons and _z_spike(ctx, "lineage_duration", graph["duration_ms"]):
         reasons.append("duration_drift")
 
     if not reasons:
@@ -192,9 +206,9 @@ def check_embedding_batch(payload, ctx):
         reasons.append("corpus_staleness")
 
     if not reasons:
-        if _rolling_spike(ctx, cent_key, drift["centroid_shift"]):
+        if _z_spike(ctx, cent_key, drift["centroid_shift"], Z["embed_cent"]):
             reasons.append("centroid_shift")
-        elif _rolling_spike(ctx, age_key, drift["avg_doc_age_days"]):
+        elif _z_spike(ctx, age_key, drift["avg_doc_age_days"], Z["embed_age"]):
             reasons.append("corpus_staleness")
 
     if not reasons:

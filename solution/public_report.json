@@ -3,11 +3,11 @@
     "n_faulty": 39,
     "n_clean": 121,
     "tpr": 1.0,
-    "fpr": 0.0248,
+    "fpr": 0.1818,
     "cost_ledger": 240.0,
     "budget": 220.0,
     "cost_overage": 0.0909,
-    "score": 47.44,
+    "score": 42.73,
     "phase": "public",
     "defense_file": "solution/defense.py",
     "per_pillar_band": {
@@ -18,5 +18,5 @@
       "checks": "high"
     }
   },
-  "signature": "e0eaa28ffafb69df61ff7d8e240736b1985c0a0afd5f6f57c6932d31493cff97"
+  "signature": "fac1405e63e9b35f835cafaff7ed8f23929146c88875b60eba50e0d0f8e64bfd"
 }

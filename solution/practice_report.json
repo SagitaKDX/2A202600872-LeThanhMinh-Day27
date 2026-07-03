@@ -3,11 +3,11 @@
     "n_faulty": 33,
     "n_clean": 87,
     "tpr": 1.0,
-    "fpr": 0.0345,
+    "fpr": 0.1264,
     "cost_ledger": 180.0,
     "budget": 220.0,
     "cost_overage": 0.0,
-    "score": 48.97,
+    "score": 46.21,
     "phase": "practice",
     "defense_file": "solution/defense.py",
     "per_pillar_band": {
@@ -116,7 +116,7 @@
       },
       {
         "seq": 24,
-        "alert": false
+        "alert": true
       },
       {
         "seq": 25,
@@ -136,7 +136,7 @@
       },
       {
         "seq": 29,
-        "alert": false
+        "alert": true
       },
       {
         "seq": 30,
@@ -168,7 +168,7 @@
       },
       {
         "seq": 37,
-        "alert": false
+        "alert": true
       },
       {
         "seq": 38,
@@ -248,7 +248,7 @@
       },
       {
         "seq": 57,
-        "alert": false
+        "alert": true
       },
       {
         "seq": 58,
@@ -256,7 +256,7 @@
       },
       {
         "seq": 59,
-        "alert": false
+        "alert": true
       },
       {
         "seq": 60,
@@ -280,7 +280,7 @@
       },
       {
         "seq": 65,
-        "alert": false
+        "alert": true
       },
       {
         "seq": 66,
@@ -300,7 +300,7 @@
       },
       {
         "seq": 70,
-        "alert": false
+        "alert": true
       },
       {
         "seq": 71,
@@ -320,7 +320,7 @@
       },
       {
         "seq": 75,
-        "alert": true
+        "alert": false
       },
       {
         "seq": 76,
@@ -376,7 +376,7 @@
       },
       {
         "seq": 89,
-        "alert": false
+        "alert": true
       },
       {
         "seq": 90,
@@ -396,7 +396,7 @@
       },
       {
         "seq": 94,
-        "alert": false
+        "alert": true
       },
       {
         "seq": 95,
@@ -500,5 +500,5 @@
       }
     ]
   },
-  "signature": "c8db3f61ce0d10e21d6d7ce7e702bfba7e470eb603abf42abfbad66989924028"
+  "signature": "f09d74259bbc246adedaba908110ea67bdf9095fd09957e571154c0f95f82f9b"
 }
